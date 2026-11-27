@@ -1,0 +1,32 @@
+digraph G {
+  graph [rankdir=LR, fontname="Anek Latin", fontsize=13, nodesep=0.35, ranksep=0.7, pad=0.3, bgcolor="white", splines=spline, compound=true];
+  node  [shape=box, style="rounded,filled", fontname="Anek Latin", fontsize=12, color="#9aa7b8", fillcolor="#f5f7fa", fontcolor="#16202b", margin="0.18,0.10", penwidth=1.2];
+  edge  [color="#7a8797", arrowsize=0.7, fontname="Anek Latin", fontsize=10, fontcolor="#566475", penwidth=1.2];
+
+  subgraph cluster_src { label="1. Data sources"; style="rounded,dashed"; color="#c3c9d1"; fontcolor="#566475";
+    plugs  [label="16 smart plugs\n+ main meter\n(simulated, 2 s)", fillcolor="#e3efff", color="#257de0"];
+    esp    [label="ESP32 + PZEM-004T\nhardware node\n(optional)", fillcolor="#e3efff", color="#257de0"];
+    wx     [label="Weather & rooftop\nsolar model", fillcolor="#fff0e6", color="#f47230"];
+    tariff [label="UPPCL tariff, ToD rules,\nCEA emission factor", fillcolor="#fff0e6", color="#f47230"];
+  }
+  subgraph cluster_ing { label="2. Ingestion"; style="rounded,dashed"; color="#c3c9d1"; fontcolor="#566475";
+    live   [label="Live engine\n15-min aggregation\n+ real-time rule engine"];
+    ingest [label="POST /api/ingest\n(API-key, validation)"];
+  }
+  db [label="SQLite database\nreadings, daily roll-ups,\nalerts, device data", shape=cylinder, fillcolor="#eef1f5", color="#566475"];
+  subgraph cluster_ai { label="3. Intelligence"; style="rounded,dashed"; color="#c3c9d1"; fontcolor="#566475";
+    an  [label="Analytics\nKPIs, heatmaps, profiles"];
+    fc  [label="ML forecasting\n5 models, conformal\n80% interval", fillcolor="#e6f7f2", color="#00a888"];
+    ad  [label="Anomaly detection\nIsolation Forest +\nrobust z-score", fillcolor="#e6f7f2", color="#00a888"];
+    opt [label="MILP optimizer\n(HiGHS) load shifting", fillcolor="#e6f7f2", color="#00a888"];
+    bill[label="Billing, carbon,\nrecommendations, what-if"];
+  }
+  api [label="FastAPI\nREST + WebSocket\n/docs (OpenAPI)", fillcolor="#efeafd", color="#6a4ce2"];
+  ui  [label="Web dashboard\n8 pages, live charts,\nalerts, dark/light", fillcolor="#efeafd", color="#6a4ce2"];
+
+  plugs -> live; esp -> ingest; wx -> live; live -> db; ingest -> db; tariff -> bill;
+  db -> an; db -> fc; db -> ad; fc -> opt [label="load forecast"]; wx -> opt [label="solar forecast", style=dashed];
+  db -> bill; ad -> bill; opt -> bill;
+  an -> api; fc -> api; ad -> api; opt -> api; bill -> api; live -> api [label="ticks & alerts", style=dashed];
+  api -> ui [label="JSON / WebSocket"];
+}

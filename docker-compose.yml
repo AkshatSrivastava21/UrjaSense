@@ -1,0 +1,12 @@
+services:
+  urjasense:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - URJA_API_KEY=urja-demo-key-2026
+    volumes:
+      - urjasense-data:/app/data
+    restart: unless-stopped
+volumes:
+  urjasense-data:

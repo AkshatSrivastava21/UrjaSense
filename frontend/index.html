@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UrjaSense - Smart Energy Monitoring &amp; Optimization</title>
+<meta name="description" content="Smart energy consumption monitoring and optimization system: live smart-plug data, ML forecasting, fault detection and cost optimisation.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Crect x='1' y='1' width='32' height='32' rx='10' fill='%23338ced'/%3E%3Cpath d='M7 19c2.2 0 2.9-6 5.1-6s2.9 8 5.1 8 2.9-8 5.1-8 2.3 3 4.7 3' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='25.5' cy='9' r='3' fill='%23e76624' stroke='white' stroke-width='1.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/css/app.css">
+<script>
+  (function () {
+    try { var t = localStorage.getItem("urja-theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+  })();
+</script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side" id="side" aria-label="Main navigation">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true">
+        <rect x="1" y="1" width="32" height="32" rx="10" fill="var(--s1)"/>
+        <path d="M7 19c2.2 0 2.9-6 5.1-6s2.9 8 5.1 8 2.9-8 5.1-8 2.3 3 4.7 3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="25.5" cy="9" r="3" fill="var(--s2)" stroke="#fff" stroke-width="1.5"/>
+      </svg>
+      <div><div class="brand-name">UrjaSense</div><div class="brand-sub">ऊर्जा</div></div>
+    </div>
+    <nav class="nav" id="nav">
+      <button class="nav-btn" data-page="overview"><span data-icon="gauge"></span>Live overview</button>
+      <button class="nav-btn" data-page="analytics"><span data-icon="chart-column"></span>Analytics</button>
+      <button class="nav-btn" data-page="forecast"><span data-icon="brain-circuit"></span>Forecast</button>
+      <button class="nav-btn" data-page="optimizer"><span data-icon="calendar-clock"></span>Optimizer</button>
+      <button class="nav-btn" data-page="faults"><span data-icon="triangle-alert"></span>Faults &amp; alerts<span class="nav-badge" id="nav-badge" hidden>0</span></button>
+      <button class="nav-btn" data-page="billing"><span data-icon="receipt-indian-rupee"></span>Bill &amp; carbon</button>
+      <button class="nav-btn" data-page="whatif"><span data-icon="flask-conical"></span>What-if lab</button>
+      <button class="nav-btn" data-page="devices"><span data-icon="cpu"></span>Devices &amp; data</button>
+    </nav>
+    <div class="side-foot">
+      <div class="conn"><span class="dot" id="conn-dot"></span><span id="conn-text">Connecting</span></div>
+      <div class="row"><span>Source</span><span id="src-text">Smart-plug simulator</span></div>
+      <div class="row"><span>Time (IST)</span><span class="num" id="clock">--:--:--</span></div>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="demo-banner" id="demo-banner">
+      You are viewing the offline demo. Charts use a snapshot generated on <strong id="demo-date"></strong>; live readings, alerts and the what-if lab run in your browser. Run <code>python run.py</code> for the full system.
+    </div>
+    <header class="top">
+      <div>
+        <h1 class="page-title" id="page-title">Live overview</h1>
+        <p class="page-sub" id="page-sub"></p>
+      </div>
+      <div class="top-tools">
+        <button class="icon-btn menu-btn" id="menu-btn" aria-label="Open navigation"><span data-icon="menu"></span></button>
+        <span class="chip" id="chip-temp"><span data-icon="thermometer"></span><strong id="chip-temp-v">--</strong> outside</span>
+        <span class="chip" id="chip-tod"><span data-icon="clock"></span><strong id="chip-tod-v">--</strong><span id="chip-tod-p"></span></span>
+        <button class="icon-btn" id="theme-btn" aria-label="Switch light or dark theme"><span data-icon="moon"></span></button>
+      </div>
+    </header>
+
+    <!-- ============================================================= OVERVIEW -->
+    <section class="page" id="page-overview" data-title="Live overview" data-sub="Every smart plug and the main meter, updated every two seconds.">
+      <div class="grid">
+        <div class="panel hero c12">
+          <div>
+            <div class="hero-label"><span class="live-dot"></span>Drawing right now</div>
+            <div class="hero-figure"><span class="hero-value num" id="ov-kw">--</span><span class="hero-unit">kW</span></div>
+            <div class="hero-delta" id="ov-delta">&nbsp;</div>
+            <div class="meter" aria-label="Grid import against sanctioned load">
+              <div class="meter-track"><div class="meter-fill" id="ov-meter-fill"></div></div>
+              <div class="meter-legend"><span id="ov-meter-pct">Grid import 0% of sanctioned load</span><span id="ov-meter-limit">5 kW</span></div>
+            </div>
+            <div class="hero-chart" id="ch-live" role="img" aria-label="Last ten minutes of household load and solar"></div>
+          </div>
+          <div class="flow" id="flow-wrap">
+            <div class="flow-note" id="flow-note"></div>
+          </div>
+        </div>
+
+        <div class="panel strip c12" id="ov-strip">
+          <div class="fig"><div class="fig-label"><span data-icon="zap"></span>Used today</div><div class="fig-value num" id="ov-today-kwh">--</div><div class="fig-sub" id="ov-today-kwh-sub">&nbsp;</div></div>
+          <div class="fig"><div class="fig-label"><span data-icon="receipt-indian-rupee"></span>Cost today</div><div class="fig-value num" id="ov-today-cost">--</div><div class="fig-sub" id="ov-today-cost-sub">&nbsp;</div></div>
+          <div class="fig"><div class="fig-label"><span data-icon="sun"></span>Solar today</div><div class="fig-value num" id="ov-solar">--</div><div class="fig-sub" id="ov-solar-sub">&nbsp;</div></div>
+          <div class="fig"><div class="fig-label"><span data-icon="calendar-clock"></span>Bill this month</div><div class="fig-value num" id="ov-bill">--</div><div class="fig-sub" id="ov-bill-sub">&nbsp;</div></div>
+          <div class="fig"><div class="fig-label"><span data-icon="leaf"></span>Carbon today</div><div class="fig-value num" id="ov-co2">--</div><div class="fig-sub" id="ov-co2-sub">&nbsp;</div></div>
+        </div>
+
+        <div class="panel c7">
+          <div class="panel-head"><div><h2 class="panel-title">Appliances</h2><p class="panel-cap" id="ov-apps-cap">Live draw from each smart plug</p></div></div>
+          <div class="apps-head"><span></span><span>Appliance</span><span>Share of rating</span><span>Now</span><span>Today</span></div>
+          <div class="apps" id="ov-apps"></div>
+        </div>
+        <div class="stack c5">
+          <div class="panel">
+            <div class="panel-head"><div><h2 class="panel-title">Power quality</h2><p class="panel-cap">Main meter, against Indian supply limits</p></div></div>
+            <div class="pq">
+              <div class="pq-item"><div class="fig-label">Voltage</div><div class="fig-value num" id="pq-v">--</div><div class="range" title="Safe band 216-244 V"><div class="ok" id="pq-v-ok"></div><div class="pin" id="pq-v-pin"></div></div></div>
+              <div class="pq-item"><div class="fig-label">Current</div><div class="fig-value num" id="pq-a">--</div><div class="fig-sub" id="pq-a-sub">&nbsp;</div></div>
+              <div class="pq-item"><div class="fig-label">Power factor</div><div class="fig-value num" id="pq-pf">--</div><div class="fig-sub" id="pq-pf-sub">&nbsp;</div></div>
+              <div class="pq-item"><div class="fig-label">Frequency</div><div class="fig-value num" id="pq-hz">--</div><div class="range" title="Grid band 49.90-50.05 Hz"><div class="ok" id="pq-hz-ok"></div><div class="pin" id="pq-hz-pin"></div></div></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h2 class="panel-title">Live alerts</h2><p class="panel-cap">Raised by the rule engine within seconds</p></div>
+              <div class="panel-tools"><button class="ghost" data-goto="faults">Fault lab</button></div></div>
+            <div class="alert-list" id="ov-alerts"></div>
+          </div>
+        <div class="panel" data-table-for="ch-today-rank">
+            <div class="panel-head"><div><h2 class="panel-title">Where today's energy went</h2><p class="panel-cap" id="ov-rank-cap">kWh by appliance since midnight</p></div>
+              <div class="panel-tools"><button class="ghost" data-table-toggle><span data-icon="table-2"></span>Table</button></div></div>
+            <div class="chart" id="ch-today-rank" role="img" aria-label="Energy by appliance today"></div>
+            <div class="table-view"></div>
+          </div>
+        </div>
+
+        <div class="panel c12" data-table-for="ch-today">
+          <div class="panel-head"><div><h2 class="panel-title">Today, hour by hour</h2><p class="panel-cap">Measured so far, then the AI forecast for the rest of the day</p></div>
+            <div class="panel-tools"><button class="ghost" data-table-toggle><span data-icon="table-2"></span>Table</button></div></div>
+          <div class="chart" id="ch-today" role="img" aria-label="Hourly energy today, measured and forecast"></div>
+          <div class="table-view"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================= ANALYTICS -->
+    <section class="page" id="page-analytics" data-title="Analytics" data-sub="How much, when and on what: consumption patterns across days, weeks and seasons.">
+      <div class="filters">
+        <div class="seg" id="an-range" role="group" aria-label="Time range">
+          <button data-range="7d">Last 7 days</button><button data-range="30d" aria-pressed="true">Last 30 days</button><button data-range="12m">Last 12 months</button>
+        </div>
+        <span class="muted" id="an-range-note"></span>
+      </div>
+      <div class="grid">
+        <div class="stack c8">
+          <div class="panel" data-table-for="ch-cat">
+            <div class="panel-head"><div><h2 class="panel-title">Consumption by category</h2><p class="panel-cap">Stacked kWh per period; cooling dominates summer, heating winter</p></div>
+              <div class="panel-tools"><button class="ghost" data-table-toggle><span data-icon="table-2"></span>Table</button></div></div>
+            <div class="chart tall" id="ch-cat" role="img" aria-label="Consumption by appliance category"></div>
+            <div class="table-view"></div>
+          </div>
+          <div class="panel" data-table-for="ch-temp">
+            <div class="panel-head"><div><h2 class="panel-title">Outdoor temperature</h2><p class="panel-cap">Same periods as above, so the weather's effect on cooling and heating lines up</p></div>
+              <div class="panel-tools"><button class="ghost" data-table-toggle><span data-icon="table-2"></span>Table</button></div></div>
+            <div class="chart mini" id="ch-temp" role="img" aria-label="Outdoor temperature"></div>
+            <div class="table-view"></div>
+          </div>
+        </div>
+        <div class="panel c4">
+          <div class="panel-head"><div><h2 class="panel-title">Key figures</h2><p class="panel-cap" id="an-figs-cap">Last 30 days</p></div></div>
+          <dl class="kv" id="an-figs"></dl>
+          <div class="formula" id="an-explain">Load factor = average load / peak load. A low figure means short, sharp peaks (geyser, induction, AC start-up) - exactly what load shifting smooths out.</div>
+        </div>
+        <div class="panel c7">
+          <div class="panel-head"><div><h2 class="panel-title">When you use electricity</h2><p class="panel-cap">kWh in every hour of the last 30 days; darker is more</p></div></div>
+          <div class="chart tall" id="ch-heat" role="img" aria-label="Heatmap of hourly consumption"></div>
+        </div>
+        <div class="panel c5" data-table-for="ch-profile">
+          <div class="panel-head"><div><h2 class="panel-title">Typical day</h2><p class="panel-cap">Average kWh per hour over 60 days, with solar for comparison</p></div>
+            <div class="panel-tools"><button class="ghost" data-table-toggle><span data-icon="table-2"></span>Table</button></div></div>
+          <div class="chart tall" id="ch-profile" role="img" aria-label="Weekday and weekend load profiles"></div>
+          <div class="table-view"></div>
+        </div>
+        <div class="panel c12" data-table-for="ch-rank">
+          <div class="panel-head"><div><h2 class="panel-title">Appliance ranking</h2><p class="panel-cap" id="an-rank-cap">kWh and approximate cost per appliance</p></div>
+            <div class="panel-tools"><button class="ghost" data-table-toggle><span data-icon="table-2"></span>Table</button></div></div>
+          <div class="chart tall" id="ch-rank" role="img" aria-label="Energy by appliance"></div>
+          <div class="table-view"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================= FORECAST -->
+    <section class="page" id="page-forecast" data-title="Forecast" data-sub="Machine learning predicts the next 48 hours of consumption, with an 80% prediction interval.">
+      <div class="grid">
+        <div class="panel strip s4 c12">
+          <div class="fig"><div class="fig-label"><span data-icon="sparkles"></span>Next 24 hours</div><div class="fig-value num" id="fc-next24">--</div><div class="fig-sub" id="fc-next24-sub">&nbsp;</div></div>
+          <div class="fig"><div class="fig-label"><span data-icon="activity"></span>Busiest hour</div><div class="fig-value num" id="fc-peak">--</div><div class="fig-sub" id="fc-peak-sub">&nbsp;</div></div>
+          <div class="fig"><div class="fig-label"><span data-icon="receipt-indian-rupee"></span>Projected bill</div><div class="fig-value num" id="fc-bill">--</div><div class="fig-sub" id="fc-bill-sub">&nbsp;</div></div>
+          <div class="fig"><div class="fig-label"><span data-icon="brain-circuit"></span>Model in use</div><div class="fig-value" id="fc-model" style="font-size:24px">--</div><div class="fig-sub" id="fc-model-sub">&nbsp;</div></div>
+        </div>
+        <div class="panel c12" data-table-for="ch-forecast">
+          <div class="panel-head"><div><h2 class="panel-title">Measured and forecast consumption</h2><p class="panel-cap">Hourly kWh: last 48 hours measured, next 48 hours predicted. The band is the 80% prediction interval.</p></div>
+            <div class="panel-tools"><button class="ghost" data-table-toggle><span data-icon="table-2"></span>Table</button></div></div>
+          <div class="chart tall" id="ch-forecast" role="img" aria-label="Forecast chart"></div>
+          <div class="table-view"></div>
+        </div>
+        <div class="panel c7">
+          <div class="panel-head"><div><h2 class="panel-title">Model comparison</h2><p class="panel-cap" id="fc-board-cap">Scored on the last 14 days, which no model saw during training</p></div>
+            <div class="panel-tools"><button class="ghost" id="btn-retrain"><span data-icon="refresh-cw"></span>Retrain</button></div></div>
+          <div class="tbl-wrap"><table class="tbl" id="fc-board"></table></div>
+          <div class="formula">MAE / RMSE: average and root-mean-square error in kWh per hour.  WAPE: total absolute error / total consumption.
+Daily error: how far the predicted day total is from the real one.  R²: share of variation explained.</div>
+        </div>
+        <div class="panel c5" data-table-for="ch-mae">
+          <div class="panel-head"><div><h2 class="panel-title">Error by model</h2><p class="panel-cap">Mean absolute error, kWh per hour (lower is better)</p></div>
+            <div class="panel-tools"><button class="ghost" data-table-toggle><span data-icon="table-2"></span>Table</button></div></div>
+          <div class="chart" id="ch-mae" role="img" aria-label="MAE per model"></div>
+          <div class="table-view"></div>
+        </div>
+        <div class="panel c6" data-table-for="ch-importance">
+          <div class="panel-head"><div><h2 class="panel-title">What drives the forecast</h2><p class="panel-cap">Permutation importance: how much error grows when a feature is shuffled</p></div>
+            <div class="panel-tools"><button class="ghost" data-table-toggle><span data-icon="table-2"></span>Table</button></div></div>
+          <div class="chart tall" id="ch-importance" role="img" aria-label="Feature importance"></div>
+          <div class="table-view"></div>
+        </div>
+        <div class="panel c6">
+          <div class="panel-head"><div><h2 class="panel-title">How the model was trained</h2><p class="panel-cap">Held-out evaluation, then refitted on all data</p></div></div>
+          <dl class="kv" id="fc-info"></dl>
+          <div class="chart short" id="ch-test" role="img" aria-label="Test window actual versus predicted" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================= OPTIMIZER -->
+    <section class="page" id="page-optimizer" data-title="Optimizer" data-sub="Mixed-integer optimisation schedules tomorrow's flexible appliances around Time-of-Day prices and your solar.">
+      <div class="panel" style="margin-bottom:16px">
+        <div class="filters" style="margin:0;align-items:flex-end">
+          <div class="field" style="min-width:0">
+            <label>Appliances to schedule</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap" id="opt-tasks"></div>
+          </div>
+          <div class="field"><label for="opt-comfort">Keep close to usual times <output id="opt-comfort-v">0.5</output></label>
+            <input type="range" id="opt-comfort" min="0" max="5" step="0.25" value="0.5"></div>
+          <div class="field"><label for="opt-limit">Import limit <output id="opt-limit-v">5.0 kW</output></label>
+            <input type="range" id="opt-limit" min="1" max="8" step="0.25" value="5"></div>
+          <button class="btn" id="btn-optimize"><span data-icon="play"></span>Optimise schedule</button>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="panel strip c12">
+          <div class="fig"><div class="fig-label">Saved tomorrow</div><div class="fig-value num" id="opt-daily">--</div><div class="fig-sub" id="opt-daily-sub">&nbsp;</div></div>
+          <div class="fig"><div class="fig-label">Saved per month</div><div class="fig-value num" id="opt-month">--</div><div class="fig-sub" id="opt-month-sub">&nbsp;</div></div>
+          <div class="fig"><div class="fig-label">Saved per year</div><div class="fig-value num" id="opt-year">--</div><div class="fig-sub" id="opt-year-sub">&nbsp;</div></div>
+          <div class="fig"><div class="fig-label">Peak grid import</div><div class="fig-value num" id="opt-peak">--</div><div class="fig-sub" id="opt-peak-sub">&nbsp;</div></div>
+          <div class="fig"><div class="fig-label">Solar used at home</div><div class="fig-value num" id="opt-self">--</div><div class="fig-sub" id="opt-self-sub">&nbsp;</div></div>
+        </div>
+        <div class="panel c12">
+          <div class="panel-head"><div><h2 class="panel-title" id="opt-gantt-title">Tomorrow's schedule</h2><p class="panel-cap">Grey: usual time. Colour: optimised time. Green band: solar hours (20% cheaper). Red band: peak hours (10% dearer).</p></div></div>
+          <div class="chart" id="ch-gantt" role="img" aria-label="Schedule of flexible appliances, usual versus optimised"></div>
+        </div>
+        <div class="panel c6" data-table-for="ch-before">
+          <div class="panel-head"><div><h2 class="panel-title">Load before</h2><p class="panel-cap">Household load (kW) with appliances at their usual times</p></div>
+            <div class="panel-tools"><button class="ghost" data-table-toggle><span data-icon="table-2"></span>Table</button></div></div>
+          <div class="chart" id="ch-before" role="img" aria-label="Load profile before optimisation"></div>
+          <div class="table-view"></div>
+        </div>
+        <div class="panel c6" data-table-for="ch-after">
+          <div class="panel-head"><div><h2 class="panel-title">Load after</h2><p class="panel-cap">Same appliances at the optimised times - more of them under the solar curve</p></div>
+            <div class="panel-tools"><button class="ghost" data-table-toggle><span data-icon="table-2"></span>Table</button></div></div>
+          <div class="chart" id="ch-after" role="img" aria-label="Load profile after optimisation"></div>
+          <div class="table-view"></div>
+        </div>
+        <div class="panel c7">
+          <div class="panel-head"><div><h2 class="panel-title">What moves where</h2><p class="panel-cap" id="opt-table-cap">Habits learned from the last 60 days of smart-plug data</p></div></div>
+          <div class="tbl-wrap"><table class="tbl task-table" id="opt-table"></table></div>
+        </div>
+        <div class="panel c5">
+          <div class="panel-head"><div><h2 class="panel-title">Solver</h2><p class="panel-cap">Exact optimum, checked against a greedy heuristic</p></div></div>
+          <dl class="kv" id="opt-solver"></dl>
+          <div class="formula">minimise   Σ 0.25 × (price[t] × import[t] − credit × export[t])
+           + w × peak + c × Σ hours moved
+subject to each appliance starts exactly once, inside its window
+           import[t] − export[t] = base[t] + appliances[t] − solar[t]
+           import[t] ≤ sanctioned load,   start choices binary (0/1)</div>
+        </div>
+        <div class="panel c6" data-table-for="ch-price">
+          <div class="panel-head"><div><h2 class="panel-title">Price of grid electricity</h2><p class="panel-cap">Rs per kWh tomorrow, Time-of-Day tariff incl. duty</p></div>
+            <div class="panel-tools"><button class="ghost" data-table-toggle><span data-icon="table-2"></span>Table</button></div></div>
+          <div class="chart short" id="ch-price" role="img" aria-label="Price per kWh through the day"></div>
+          <div class="table-view"></div>
+        </div>
+        <div class="panel c6" data-table-for="ch-solar">
+          <div class="panel-head"><div><h2 class="panel-title">Solar forecast</h2><p class="panel-cap" id="opt-solar-cap">Rooftop PV output tomorrow (kW)</p></div>
+            <div class="panel-tools"><button class="ghost" data-table-toggle><span data-icon="table-2"></span>Table</button></div></div>
+          <div class="chart short" id="ch-solar" role="img" aria-label="Solar forecast"></div>
+          <div class="table-view"></div>
+        </div>
+        <div class="panel c12">
+          <div class="panel-head"><div><h2 class="panel-title">Recommendations for this home</h2><p class="panel-cap">Each one computed from your own last 12 months of data</p></div></div>
+          <div id="recs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================= FAULTS -->
+    <section class="page" id="page-faults" data-title="Faults &amp; alerts" data-sub="Rules catch problems live; machine learning finds what went wrong in the history.">
+      <div class="grid">
+        <div class="panel strip c12">
+          <div class="fig"><div class="fig-label">Incidents found</div><div class="fig-value num" id="fa-count">--</div><div class="fig-sub" id="fa-count-sub">&nbsp;</div></div>
+          <div class="fig"><div class="fig-label">Critical</div><div class="fig-value num" id="fa-crit">--</div><div class="fig-sub" id="fa-crit-sub">&nbsp;</div></div>
+          <div class="fig"><div class="fig-label">Energy wasted</div><div class="fig-value num" id="fa-kwh">--</div><div class="fig-sub" id="fa-kwh-sub">&nbsp;</div></div>
+          <div class="fig"><div class="fig-label">Faults caught</div><div class="fig-value num" id="fa-recall">--</div><div class="fig-sub" id="fa-recall-sub">&nbsp;</div></div>
+          <div class="fig"><div class="fig-label">Precision</div><div class="fig-value num" id="fa-prec">--</div><div class="fig-sub" id="fa-prec-sub">&nbsp;</div></div>
+        </div>
+        <div class="panel c5">
+          <div class="panel-head"><div><h2 class="panel-title">Fault lab</h2><p class="panel-cap">Inject a fault into the live stream and watch the alert arrive</p></div></div>
+          <div class="fault-grid" id="fault-grid"></div>
+        </div>
+        <div class="panel c7">
+          <div class="panel-head"><div><h2 class="panel-title">Live alerts</h2><p class="panel-cap">Newest first</p></div>
+            <div class="panel-tools"><button class="ghost" id="btn-ack-all"><span data-icon="circle-check"></span>Mark all read</button></div></div>
+          <div class="alert-list" id="fa-alerts" style="max-height:420px"></div>
+        </div>
+        <div class="panel c12">
+          <div class="panel-head"><div><h2 class="panel-title">Incidents in the history</h2><p class="panel-cap">Daily consumption with every detected incident marked by severity</p></div></div>
+          <div class="chart" id="ch-timeline" role="img" aria-label="Daily consumption with incidents"></div>
+        </div>
+        <div class="panel c12">
+          <div class="panel-head"><div><h2 class="panel-title">Incident log</h2><p class="panel-cap">What happened, which detector caught it and what to do</p></div></div>
+          <div class="tbl-wrap"><table class="tbl" id="inc-table"></table></div>
+        </div>
+        <div class="panel c7">
+          <div class="panel-head"><div><h2 class="panel-title">Isolation Forest view</h2><p class="panel-cap">Every hour of the last 90 days by time of day and kWh. Flagged hours are marked.</p></div></div>
+          <div class="chart tall" id="ch-iforest" role="img" aria-label="Isolation forest scatter"></div>
+        </div>
+        <div class="panel c5">
+          <div class="panel-head"><div><h2 class="panel-title">Scored against planted faults</h2><p class="panel-cap">The simulator hid these faults in the history; did the detectors find them?</p></div></div>
+          <div class="tbl-wrap"><table class="tbl" id="gt-table"></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================= BILLING -->
+    <section class="page" id="page-billing" data-title="Bill &amp; carbon" data-sub="Your bill worked out exactly as the DISCOM does it, and the carbon behind every unit.">
+      <div class="filters"><label class="muted" for="bill-month">Month</label><select id="bill-month"></select><span class="muted" id="bill-tariff-name"></span></div>
+      <div class="grid">
+        <div class="panel c5">
+          <div class="panel-head"><div><h2 class="panel-title">Electricity bill</h2><p class="panel-cap" id="bill-cap">&nbsp;</p></div></div>
+          <div class="bill" id="bill-doc"></div>
+        </div>
+        <div class="stack c7">
+          <div class="panel" data-table-for="ch-waterfall">
+            <div class="panel-head"><div><h2 class="panel-title">How the bill adds up</h2><p class="panel-cap">Each charge and credit, in rupees</p></div>
+              <div class="panel-tools"><button class="ghost" data-table-toggle><span data-icon="table-2"></span>Table</button></div></div>
+            <div class="chart" id="ch-waterfall" role="img" aria-label="Bill waterfall"></div>
+            <div class="table-view"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h2 class="panel-title">Time-of-Day check</h2><p class="panel-cap">Does the ToD tariff help or hurt this household?</p></div></div>
+            <div id="bill-tod"></div>
+          </div>
+        </div>
+        <div class="panel c7" data-table-for="ch-bills">
+          <div class="panel-head"><div><h2 class="panel-title">Monthly bills</h2><p class="panel-cap">Last 12 months, in rupees</p></div>
+            <div class="panel-tools"><button class="ghost" data-table-toggle><span data-icon="table-2"></span>Table</button></div></div>
+          <div class="chart" id="ch-bills" role="img" aria-label="Monthly bills"></div>
+          <div class="table-view"></div>
+        </div>
+        <div class="panel c5">
+          <div class="panel-head"><div><h2 class="panel-title">Tariff in use</h2><p class="panel-cap">Edit backend/config.py to match your bill</p></div></div>
+          <dl class="kv" id="tariff-kv"></dl>
+        </div>
+        <div class="panel c7" data-table-for="ch-co2">
+          <div class="panel-head"><div><h2 class="panel-title">Carbon footprint</h2><p class="panel-cap">kg CO₂ from grid electricity each month</p></div>
+            <div class="panel-tools"><button class="ghost" data-table-toggle><span data-icon="table-2"></span>Table</button></div></div>
+          <div class="chart" id="ch-co2" role="img" aria-label="Monthly carbon"></div>
+          <div class="table-view"></div>
+        </div>
+        <div class="panel c5">
+          <div class="panel-head"><div><h2 class="panel-title">In perspective</h2><p class="panel-cap" id="co2-cap">Last 12 months</p></div></div>
+          <dl class="kv" id="co2-kv"></dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================= WHAT-IF -->
+    <section class="page" id="page-whatif" data-title="What-if lab" data-sub="Try changes before you make them. Results recalculate instantly on a typical day for each month.">
+      <div class="grid">
+        <div class="panel c4">
+          <div class="panel-head"><div><h2 class="panel-title">Changes to try</h2><p class="panel-cap">Start from your current home</p></div>
+            <div class="panel-tools"><button class="ghost" id="wi-reset">Reset</button></div></div>
+          <div class="stack" style="gap:18px">
+            <div class="field"><label for="wi-ac">Set the ACs warmer by <output id="wi-ac-v">0 degC</output></label><input type="range" id="wi-ac" min="0" max="4" step="1" value="0"></div>
+            <div class="field"><label for="wi-shift">Move flexible loads into solar hours <output id="wi-shift-v">0%</output></label><input type="range" id="wi-shift" min="0" max="100" step="10" value="0"></div>
+            <div class="field"><label for="wi-standby">Remove standby power <output id="wi-standby-v">0%</output></label><input type="range" id="wi-standby" min="0" max="100" step="10" value="0"></div>
+            <div class="field"><label for="wi-solar">Rooftop solar size <output id="wi-solar-v">3 kWp</output></label><input type="range" id="wi-solar" min="0" max="10" step="0.5" value="3"></div>
+            <button class="toggle-chip" id="wi-bldc" aria-pressed="false"><span data-icon="fan"></span>Switch to BLDC fans</button>
+            <button class="toggle-chip" id="wi-tod" aria-pressed="true"><span data-icon="clock"></span>Time-of-Day tariff</button>
+          </div>
+        </div>
+        <div class="stack c8">
+          <div class="panel strip s4">
+            <div class="fig"><div class="fig-label">Yearly bill</div><div class="fig-value num" id="wi-bill">--</div><div class="fig-sub" id="wi-bill-sub">&nbsp;</div></div>
+            <div class="fig"><div class="fig-label">Grid energy per year</div><div class="fig-value num" id="wi-kwh">--</div><div class="fig-sub" id="wi-kwh-sub">&nbsp;</div></div>
+            <div class="fig"><div class="fig-label">Carbon per year</div><div class="fig-value num" id="wi-co2">--</div><div class="fig-sub" id="wi-co2-sub">&nbsp;</div></div>
+            <div class="fig"><div class="fig-label">Solar payback</div><div class="fig-value num" id="wi-payback">--</div><div class="fig-sub" id="wi-payback-sub">&nbsp;</div></div>
+          </div>
+          <div class="panel" data-table-for="ch-wi">
+            <div class="panel-head"><div><h2 class="panel-title">Monthly bill, now and with your changes</h2><p class="panel-cap">Rupees per month</p></div>
+              <div class="panel-tools"><button class="ghost" data-table-toggle><span data-icon="table-2"></span>Table</button></div></div>
+            <div class="chart tall" id="ch-wi" role="img" aria-label="Monthly bill before and after"></div>
+            <div class="table-view"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div><h2 class="panel-title">Assumptions</h2><p class="panel-cap">Sources for every factor used</p></div></div>
+            <ul class="steps" id="wi-assumptions"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================= DEVICES -->
+    <section class="page" id="page-devices" data-title="Devices &amp; data" data-sub="The smart plugs, the optional ESP32 hardware meter, and your data.">
+      <div class="grid">
+        <div class="panel c12">
+          <div class="panel-head"><div><h2 class="panel-title">Smart plugs</h2><p class="panel-cap">Inventory with last-30-day use</p></div></div>
+          <div class="tbl-wrap"><table class="tbl" id="dev-table"></table></div>
+        </div>
+        <div class="panel c6">
+          <div class="panel-head"><div><h2 class="panel-title">Hardware meter (ESP32 + PZEM-004T)</h2><p class="panel-cap">Real readings appear here as soon as a node posts to the API</p></div></div>
+          <div class="hw-status" id="hw-status"><span class="dot"></span><span>Waiting for a hardware node</span></div>
+          <dl class="kv" id="hw-kv"></dl>
+          <div class="chart short" id="ch-hw" role="img" aria-label="Hardware node power" hidden></div>
+          <ol class="steps" id="hw-steps"></ol>
+        </div>
+        <div class="panel c6">
+          <div class="panel-head"><div><h2 class="panel-title">System and data</h2><p class="panel-cap">Database, models and downloads</p></div></div>
+          <dl class="kv" id="sys-kv"></dl>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px" id="downloads"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="assets/js/vendor/echarts.min.js"></script>
+<script src="assets/js/icons.js"></script>
+<script src="assets/js/util.js"></script>
+<script src="assets/js/charts.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/whatif.js"></script>
+<script src="assets/js/demo.js"></script>
+<script src="assets/js/flow.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

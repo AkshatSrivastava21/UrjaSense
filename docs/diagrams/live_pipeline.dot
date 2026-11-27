@@ -1,0 +1,14 @@
+digraph G {
+  graph [rankdir=TB, fontname="Anek Latin", pad=0.3, bgcolor="white", nodesep=0.3, ranksep=0.35];
+  node [shape=box, style="rounded,filled", fontname="Anek Latin", fontsize=11.5, fillcolor="#f5f7fa", color="#9aa7b8", fontcolor="#16202b"];
+  edge [color="#7a8797", arrowsize=0.7, fontname="Anek Latin", fontsize=10, fontcolor="#566475"];
+  a [label="Every 2 s: read the clock (IST)"]; b [label="For each of 16 appliances: active usage session?\n(same habit model as the history)"];
+  c [label="Instantaneous watts by appliance type\n(inverter AC, compressor, thermostat, washer cycle ...)"];
+  d [label="Apply injected demo faults (if any)"]; e [label="Main meter: load, solar, import/export,\nvoltage, current, PF, frequency"];
+  f [label="Rule engine: overload, voltage band, abnormal draw,\nleft on, AC in cool weather, unmetered load, above forecast", fillcolor="#fdecec", color="#dc3c3d"];
+  g [label="Alert raised?", shape=diamond, style=filled, fillcolor="#fff7e0", color="#d28e05"];
+  h [label="Store alert in SQLite\nbroadcast {type: alert}"]; i [label="Accumulate energy for the 15-min slot"];
+  j [label="Slot finished?", shape=diamond, style=filled, fillcolor="#fff7e0", color="#d28e05"];
+  k [label="Write slot to site_readings + energy_readings\nupdate appliance_daily"]; l [label="Broadcast {type: tick} to every browser over WebSocket", fillcolor="#efeafd", color="#6a4ce2"];
+  a -> b -> c -> d -> e -> f -> g; g -> h [label="yes"]; g -> i [label="no"]; h -> i; i -> j; j -> k [label="yes"]; j -> l [label="no"]; k -> l; l -> a [label="next tick", style=dashed, constraint=false];
+}

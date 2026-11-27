@@ -1,0 +1,10 @@
+digraph G {
+  graph [rankdir=LR, fontname="Anek Latin", pad=0.3, bgcolor="white", nodesep=0.3, ranksep=0.45];
+  node [shape=box, style="rounded,filled", fontname="Anek Latin", fontsize=11.5, fillcolor="#f5f7fa", color="#9aa7b8", fontcolor="#16202b"];
+  edge [color="#7a8797", arrowsize=0.7];
+  a [label="Hourly load\nfrom SQLite\n(1 year)"]; b [label="Features (16)\ncalendar, weather,\nlags 24/48/168 h"];
+  c [label="Split\ntrain | last 14 days\n(held out)"]; d [label="Train 5 models\nnaive, ridge, RF,\nMLP, boosting", fillcolor="#e6f7f2", color="#00a888"];
+  e [label="Score on test\nMAE, RMSE, WAPE,\nR2, daily error"]; f [label="Select lowest\nMAE, refit on\nall data", fillcolor="#e6f7f2", color="#00a888"];
+  g [label="Quantile boosting\n10% & 90% +\nconformal margin"]; h [label="48-h forecast\n+ 80% interval\n+ bill projection", fillcolor="#efeafd", color="#6a4ce2"];
+  a -> b -> c -> d -> e -> f -> h; c -> g -> h;
+}

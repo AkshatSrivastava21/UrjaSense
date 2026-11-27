@@ -1,0 +1,39 @@
+digraph G {
+  graph [rankdir=LR, fontname="Anek Latin", pad=0.3, bgcolor="white", nodesep=0.5, ranksep=1.0];
+  node [shape=plaintext, fontname="Anek Latin", fontsize=11];
+  edge [fontname="Anek Latin", fontsize=10, color="#7a8797", arrowsize=0.7, fontcolor="#566475"];
+  appliances [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#257de0">
+    <tr><td bgcolor="#257de0"><font color="white"><b>appliances</b></font></td></tr>
+    <tr><td align="left"><u>id</u> TEXT PK</td></tr><tr><td align="left">name, category, room, icon</td></tr>
+    <tr><td align="left">rated_w, standby_w, pf REAL</td></tr><tr><td align="left">flexible, metered INTEGER</td></tr></table>>];
+  energy [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#00a888">
+    <tr><td bgcolor="#00a888"><font color="white"><b>energy_readings</b></font></td></tr>
+    <tr><td align="left"><u>ts</u> TEXT PK</td></tr><tr><td align="left"><u>appliance_id</u> TEXT PK, FK</td></tr>
+    <tr><td align="left">energy_wh REAL</td></tr></table>>];
+  daily [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#00a888">
+    <tr><td bgcolor="#00a888"><font color="white"><b>appliance_daily</b></font></td></tr>
+    <tr><td align="left"><u>day</u> TEXT PK</td></tr><tr><td align="left"><u>appliance_id</u> TEXT PK, FK</td></tr>
+    <tr><td align="left">energy_wh REAL, on_slots INTEGER</td></tr></table>>];
+  site [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#6a4ce2">
+    <tr><td bgcolor="#6a4ce2"><font color="white"><b>site_readings</b></font></td></tr>
+    <tr><td align="left"><u>ts</u> TEXT PK</td></tr><tr><td align="left">load_wh, solar_wh REAL</td></tr>
+    <tr><td align="left">import_wh, export_wh REAL</td></tr><tr><td align="left">temp_c, voltage, pf REAL</td></tr><tr><td align="left">source TEXT</td></tr></table>>];
+  alerts [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#dc3c3d">
+    <tr><td bgcolor="#dc3c3d"><font color="white"><b>alerts</b></font></td></tr>
+    <tr><td align="left"><u>id</u> INTEGER PK</td></tr><tr><td align="left">ts, rule, severity TEXT</td></tr>
+    <tr><td align="left">appliance_id TEXT FK</td></tr><tr><td align="left">title, message TEXT</td></tr><tr><td align="left">value, threshold REAL, acknowledged</td></tr></table>>];
+  events [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#f47230">
+    <tr><td bgcolor="#f47230"><font color="white"><b>injected_events</b></font></td></tr>
+    <tr><td align="left"><u>id</u> INTEGER PK</td></tr><tr><td align="left">kind, appliance_id FK</td></tr>
+    <tr><td align="left">start_ts, end_ts, description</td></tr></table>>];
+  device [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#566475">
+    <tr><td bgcolor="#566475"><font color="white"><b>device_readings</b></font></td></tr>
+    <tr><td align="left"><u>id</u> INTEGER PK</td></tr><tr><td align="left">ts, device_id TEXT</td></tr>
+    <tr><td align="left">voltage, current, power REAL</td></tr><tr><td align="left">energy_kwh, frequency, pf REAL</td></tr></table>>];
+  meta [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#566475">
+    <tr><td bgcolor="#566475"><font color="white"><b>meta</b></font></td></tr>
+    <tr><td align="left"><u>key</u> TEXT PK</td></tr><tr><td align="left">value TEXT</td></tr></table>>];
+  appliances -> energy [label="1 : N"]; appliances -> daily [label="1 : N"]; appliances -> alerts [label="1 : N"];
+  appliances -> events [label="1 : N"]; site -> energy [label="ts 1 : N", style=dashed];
+  device -> meta [style=invis];
+}

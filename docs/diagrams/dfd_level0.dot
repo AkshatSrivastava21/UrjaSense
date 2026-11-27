@@ -1,0 +1,15 @@
+digraph G {
+  graph [rankdir=LR, fontname="Anek Latin", pad=0.3, bgcolor="white", nodesep=0.5, ranksep=1.1];
+  node [fontname="Anek Latin", fontsize=12, fontcolor="#16202b"];
+  edge [fontname="Anek Latin", fontsize=10, fontcolor="#566475", color="#7a8797", arrowsize=0.7];
+  sys [label="0\nUrjaSense\nSmart Energy Monitoring\n& Optimization System", shape=circle, style=filled, fillcolor="#e3efff", color="#257de0", width=2.4, fixedsize=true];
+  user [label="Household user", shape=box, style=filled, fillcolor="#f5f7fa", color="#566475"];
+  meter [label="Smart plugs /\nenergy meter", shape=box, style=filled, fillcolor="#f5f7fa", color="#566475"];
+  hw [label="ESP32 hardware\nnode", shape=box, style=filled, fillcolor="#f5f7fa", color="#566475"];
+  disc [label="DISCOM tariff &\nCEA grid data", shape=box, style=filled, fillcolor="#f5f7fa", color="#566475"];
+  wx [label="Weather &\nsolar data", shape=box, style=filled, fillcolor="#f5f7fa", color="#566475"];
+  meter -> sys [label="power readings (2 s)"]; hw -> sys [label="V, A, W, kWh, Hz, PF"];
+  disc -> sys [label="slab rates, ToD,\nemission factor"]; wx -> sys [label="temperature,\nirradiance"];
+  sys -> user [label="live dashboard, forecasts,\nalerts, bill, schedule"];
+  user -> sys [label="settings, fault tests,\nwhat-if choices"];
+}

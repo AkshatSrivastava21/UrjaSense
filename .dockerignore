@@ -1,0 +1,7 @@
+.venv
+data
+demo
+docs
+tests
+**/__pycache__
+*.pyc

@@ -1,0 +1,16 @@
+digraph G {
+  graph [rankdir=LR, fontname="Anek Latin", pad=0.3, bgcolor="white", nodesep=0.25, ranksep=1.2];
+  node [fontname="Anek Latin", fontsize=11.5, fontcolor="#16202b"];
+  edge [color="#7a8797", arrowhead=none];
+  user [label="Household\nuser", shape=box, style="rounded,filled", fillcolor="#e3efff", color="#257de0"];
+  admin [label="Administrator /\nstudent", shape=box, style="rounded,filled", fillcolor="#e3efff", color="#257de0"];
+  node_hw [label="Hardware\nnode (ESP32)", shape=box, style="rounded,filled", fillcolor="#fff0e6", color="#f47230"];
+  subgraph cluster_sys { label="UrjaSense"; style="rounded"; color="#9aa7b8"; fontcolor="#566475";
+    node [shape=ellipse, style=filled, fillcolor="#f5f7fa", color="#9aa7b8"];
+    u1 [label="Monitor live consumption"]; u2 [label="Analyse usage patterns"]; u3 [label="View 48-hour forecast"];
+    u4 [label="Get optimised schedule"]; u5 [label="Receive fault alerts"]; u6 [label="Check bill & carbon"];
+    u7 [label="Run what-if scenarios"]; u8 [label="Download data (CSV)"]; u9 [label="Inject test faults"];
+    u10 [label="Retrain ML models"]; u11 [label="Configure tariff & site"]; u12 [label="Post meter readings"];
+  }
+  user -> {u1 u2 u3 u4 u5 u6 u7 u8}; admin -> {u9 u10 u11 u8}; node_hw -> u12;
+}

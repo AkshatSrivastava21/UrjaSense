@@ -1,0 +1,21 @@
+digraph G {
+  graph [rankdir=LR, fontname="Anek Latin", pad=0.3, bgcolor="white", nodesep=0.45, ranksep=0.8];
+  node [fontname="Anek Latin", fontsize=11.5, fontcolor="#16202b"];
+  edge [fontname="Anek Latin", fontsize=9.5, fontcolor="#566475", color="#7a8797", arrowsize=0.65];
+  meter [label="Smart plugs /\nESP32 node", shape=box, style=filled, fillcolor="#f5f7fa", color="#566475"];
+  user [label="User", shape=box, style=filled, fillcolor="#f5f7fa", color="#566475"];
+  p1 [label="1.0\nAcquire &\nvalidate readings", shape=circle, style=filled, fillcolor="#e3efff", color="#257de0", width=1.35, fixedsize=true];
+  p2 [label="2.0\nAggregate to\n15-min slots", shape=circle, style=filled, fillcolor="#e3efff", color="#257de0", width=1.35, fixedsize=true];
+  p3 [label="3.0\nAnalyse &\nbill", shape=circle, style=filled, fillcolor="#e3efff", color="#257de0", width=1.35, fixedsize=true];
+  p4 [label="4.0\nForecast\nload (ML)", shape=circle, style=filled, fillcolor="#e6f7f2", color="#00a888", width=1.35, fixedsize=true];
+  p5 [label="5.0\nDetect faults\n& alert", shape=circle, style=filled, fillcolor="#e6f7f2", color="#00a888", width=1.35, fixedsize=true];
+  p6 [label="6.0\nOptimise\nschedule", shape=circle, style=filled, fillcolor="#e6f7f2", color="#00a888", width=1.35, fixedsize=true];
+  p7 [label="7.0\nPresent\ndashboard", shape=circle, style=filled, fillcolor="#efeafd", color="#6a4ce2", width=1.35, fixedsize=true];
+  d1 [label="D1 | Readings (site, appliance, daily)", shape=record, style=filled, fillcolor="#eef1f5", color="#566475"];
+  d2 [label="D2 | Alerts", shape=record, style=filled, fillcolor="#eef1f5", color="#566475"];
+  d3 [label="D3 | Trained models", shape=record, style=filled, fillcolor="#eef1f5", color="#566475"];
+  meter -> p1 [label="raw readings"]; p1 -> p2 [label="valid samples"]; p1 -> p5 [label="live sample"];
+  p2 -> d1 [label="slot energy"]; d1 -> p3; d1 -> p4 [label="hourly history"]; p4 -> d3; d3 -> p6 [label="forecast"];
+  d1 -> p5 [label="daily energy"]; p5 -> d2; p3 -> p7 [label="KPIs, bill"]; p6 -> p7 [label="schedule, savings"];
+  d2 -> p7 [label="alerts"]; d3 -> p7 [label="forecast"]; p7 -> user [label="views & alerts"]; user -> p6 [label="preferences"];
+}
